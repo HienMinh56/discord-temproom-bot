@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceRoom • Bot Telemetry &amp; Voice Analytics</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-glow glow-left" aria-hidden="true"></div>
+  <div class="ambient-glow glow-right" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" x2="12" y1="19" y2="22" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-row">
+            <h1>VoiceRoom Telemetry</h1>
+            <span id="status-pill" class="pill pill-offline">Connecting...</span>
+          </div>
+          <p class="subtitle">
+            Real-time Discord temporary voice engine monitor • Identity: <strong id="bot-identity">--</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="meta-chip">
+          <span class="meta-label">Trigger</span>
+          <code>Create * room</code>
+        </div>
+        <div class="meta-chip">
+          <span class="meta-label">Anti-Spam</span>
+          <code id="spam-policy">5 / 3m → 30m</code>
+        </div>
+        <button id="refresh-btn" class="btn-refresh" type="button" title="Refresh metrics immediately">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          Sync Now
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Telemetry Cards -->
+    <section class="kpi-grid" aria-label="Core performance metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Bot Uptime</span>
+        <strong id="kpi-uptime" class="kpi-value">00:00:00</strong>
+        <span class="kpi-foot">Continuous runtime</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Discord Servers</span>
+        <strong id="kpi-guilds" class="kpi-value">0</strong>
+        <span class="kpi-foot">Cached gateway guilds</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Active Temp Rooms</span>
+        <strong id="kpi-active-rooms" class="kpi-value">0</strong>
+        <span id="kpi-rooms-foot" class="kpi-foot">Peak: 0 • 0 users in voice</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Rooms Created</span>
+        <strong id="kpi-total-created" class="kpi-value">0</strong>
+        <span id="kpi-created-foot" class="kpi-foot">0 auto-cleaned</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Anti-Spam Shield</span>
+        <strong id="kpi-spam-blocked" class="kpi-value">0</strong>
+        <span id="kpi-spam-foot" class="kpi-foot">0 penalties triggered</span>
+      </article>
+
+      <article class="kpi-card kpi-highlight">
+        <span class="kpi-label">Process RAM (RSS)</span>
+        <strong id="kpi-memory" class="kpi-value">-- MB</strong>
+        <span id="kpi-cpu" class="kpi-foot">CPU: 0.0% • Bounded heap</span>
+      </article>
+    </section>
+
+    <!-- Memory Sparkline + Room Lifecycle Distribution -->
+    <section class="mid-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Memory Footprint Monitor</h2>
+            <p class="panel-sub">Live Resident Set Size (MB) — zero-leak verification stream</p>
+          </div>
+          <div class="chart-stats">
+            <span>Min: <strong id="mem-min">--</strong></span>
+            <span>Peak: <strong id="mem-peak">--</strong></span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="memory-chart" width="640" height="200"></canvas>
+        </div>
+        <div class="guard-badges">
+          <span class="guard-tag">Zero Message Cache</span>
+          <span class="guard-tag">Parallel Voice Ops</span>
+          <span class="guard-tag">HashMap Auto-Shrink</span>
+          <span class="guard-tag">30s Orphan Reaper</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Room &amp; Shield Distribution</h2>
+            <p class="panel-sub">Breakdown across standard rooms, private support ACLs, and anti-spam</p>
+          </div>
+        </div>
+        <div id="distribution-bars" class="command-list"></div>
+        <div id="cooldown-box" class="cooldown-mini"></div>
+      </article>
+    </section>
+
+    <!-- Active Temporary Rooms + Bounded Activity Feed -->
+    <section class="bottom-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Active Temporary Rooms</h2>
+            <p class="panel-sub">Auto-deleted immediately when the last member disconnects</p>
+          </div>
+          <div class="header-right">
+            <div class="filter-tabs" role="tablist" aria-label="Room Type Filter">
+              <button class="tab-btn active" data-room-filter="all" type="button">All</button>
+              <button class="tab-btn" data-room-filter="standard" type="button">Standard</button>
+              <button class="tab-btn" data-room-filter="support" type="button">Support</button>
+            </div>
+            <span id="active-count-badge" class="badge">0 Active</span>
+          </div>
+        </div>
+
+        <input
+          type="search"
+          id="room-search"
+          class="search-input"
+          placeholder="Search active rooms by title, creator, tag, or server..."
+          autocomplete="off"
+        />
+
+        <div id="rooms-container" class="queues-list"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Activity Feed</h2>
+            <p class="panel-sub">Bounded 40-event ring buffer (newest first)</p>
+          </div>
+        </div>
+        <div id="activity-container" class="activity-list"></div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>VoiceRoom Engine • Rust + Serenity + Parallel REST + Axum</span>
+      <span id="last-updated">Waiting for first telemetry sample...</span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

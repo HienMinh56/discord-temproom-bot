@@ -1,0 +1,34 @@
+[package]
+name = "voicechannelbot"
+version = "0.1.0"
+edition = "2024"
+description = "Memory-safe Discord temporary voice channel bot with live web analytics"
+
+[dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+axum = "0.8"
+dashmap = "6.1"
+dotenvy = "0.15"
+serde = { version = "1.0", features = ["derive"] }
+serenity = { version = "0.12", default-features = false, features = [
+    "client",
+    "gateway",
+    "model",
+    "cache",
+    "rustls_backend",
+] }
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+tokio = { version = "1.43", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
+tower-http = { version = "0.6", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
